@@ -70,3 +70,8 @@ input[type=range] { accent-color: var(--accent); cursor: pointer; margin: 0; }
   #volume { width: 15vw; }
   .controls button { width: 34px; }
 }
+
+.welcome { position: relative; }
+.credit { position: absolute; bottom: 18px; left: 0; right: 0; display: flex; justify-content: center; gap: 5px; font-size: 13px; color: #9993ac; }
+.credit a { font-size: inherit; font-weight: 600; letter-spacing: 0; color: var(--accent); }
+.credit a:hover { text-decoration: underline; }
