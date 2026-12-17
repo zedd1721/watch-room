@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch Room</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  :root { color-scheme: dark; --accent: #b39aff; --line: #302e40; }
+  body { margin: 0; color: #faf9ff; background: #0b0a12 radial-gradient(ellipse 60% 57% at 50% 32%, #21183c, transparent) no-repeat; min-height: 100svh; font: 16px system-ui, sans-serif; }
+  header, .row, button, a, .field, .divider { display: flex; align-items: center; gap: 12px; }
+  header { height: 80px; padding: 0 5%; justify-content: space-between; border-bottom: 1px solid #ffffff0f; }
+  a { color: inherit; text-decoration: none; font-size: 21px; font-weight: 730; letter-spacing: -.8px; gap: 10px; }
+  svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  a svg { color: var(--accent); width: 34px; height: 34px; stroke-width: 2.6; }
+  button, input { font: inherit; color: inherit; background: none; border: none; }
+  button { cursor: pointer; justify-content: center; font-weight: 600; gap: 9px; border-radius: 13px; padding: 0 20px; min-height: 48px; background: #262337; }
+  button:hover:not(:disabled) { filter: brightness(1.14); }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible, .field:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+  #help { font-size: 14px; color: #cecadc; background: none; padding: 0; font-weight: 500; }
+  #help svg { width: 18px; }
+  .primary { background: linear-gradient(105deg, #b69aff, #9977ff); color: #150d28; box-shadow: inset 0 1px #ffffff45, 0 6px 30px #8654ff24; font-weight: 700; }
+  .welcome { min-height: calc(100svh - 80px); text-align: center; display: grid; align-content: center; justify-items: center; padding: 30px 0 8vh; }
+  .art { width: min(100%, 900px); height: auto; max-height: 31vh; margin-bottom: 20px; stroke: none; }
+  h1 { margin: 0; font-size: clamp(36px, 6vw, 68px); line-height: 1.12; letter-spacing: -.064em; }
+  h1 span { color: var(--accent); }
+  p { color: #b5b1c7; line-height: 1.6; margin: 15px auto 34px; font-size: 18px; max-width: 90%; }
+  .actions { width: min(430px, 90vw); margin: auto; }
+  .actions .primary { width: 100%; height: 58px; font-size: 17px; }
+  .actions .primary svg { width: 23px; height: 23px; }
+  .divider { margin: 20px 0; color: #9993ac; font-size: 14px; gap: 16px; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .field { background: #181622; border: 1px solid #393549; padding: 6px 6px 6px 17px; border-radius: 14px; color: #aaa4be; }
+  .field input { flex: 1; width: 0; padding: 0; color: white; outline: none; height: 44px; }
+  input::placeholder { color: #9791a9; }
+  .field button { min-height: 42px; border-radius: 9px; padding: 0 16px; color: #d7caff; background: #322a49; font-size: 15px; }
+  .field button svg { width: 17px; }
+  dialog { width: min(420px, 92vw); border-radius: 20px; padding: 28px; background: #191626; border: 1px solid #403850; color: inherit; }
+  dialog::backdrop { background: #05040cc9; }
+  h2 { margin: 0; letter-spacing: -.04em; }
+  ol { line-height: 1.6; color: #cecadc; padding-left: 22px; margin: 24px 0; }
+  li { margin: 12px 0; padding-left: 6px; }
+  li::marker { color: var(--accent); }
+  dialog button { width: 100%; }
+  #room { max-width: 980px; margin: auto; padding: 32px 5vw; box-sizing: content-box; }
+  .grow { flex: 1; min-width: 0; }
+  #status { color: #cec9de; font-size: 15px; }
+  #form { margin: 22px 0; }
+  #stage { position: relative; aspect-ratio: 16/9; background: #07060b; overflow: hidden; }
+  #stage iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }
+  #empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 12px; background: radial-gradient(#251c40, #100e19); color: #c1bbd4; }
+  #empty svg { margin: auto; width: 48px; height: 48px; color: var(--accent); }
+  #deck { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #171421; }
+  #deck:fullscreen { display: flex; flex-direction: column; }
+  #deck:fullscreen #stage { flex: 1; min-height: 0; }
+  .controls { padding: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .controls button { padding: 0; width: 42px; min-height: 42px; }
+  input[type=range] { accent-color: var(--accent); cursor: pointer; margin: 0; }
+  #volume { width: 88px; }
+  #notice { color: #fec1cd; margin-top: 16px; }
+  @media (max-width: 650px) {
+    header { height: 66px; }
+    a { font-size: 18px; gap: 6px; }
+    #help { font-size: 13px; gap: 6px; }
+    .welcome { min-height: calc(100svh - 66px); overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .art { width: 165%; }
+    p { font-size: 16px; max-width: 310px; margin-bottom: 26px; text-wrap: balance; }
+    .row { gap: 8px; }
+    #room { padding-top: 22px; }
+    #room button { font-size: 14px; padding: 0 12px; }
+    #form { flex-direction: column; align-items: stretch; }
+    .controls { flex-wrap: wrap; }
+    #seek { order: -1; flex: none; width: 100%; }
+    #time { margin-right: auto; font-size: 12px; }
+    #volume { width: 15vw; }
+    .controls button { width: 34px; }
+  }
+</style>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+  <symbol id="wave" viewBox="0 0 24 24"><path d="M2 10v4m5-9v14M12 2v20m5-15v10m5-7v4"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 .1l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-4 4a5 5 0 0 0 7 7l2-2"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14m8-14v14"/></symbol>
+</svg>
+<header>
+  <a href="/"><svg><use href="#wave"/></svg>Watch Room</a>
+  <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2.2Q12 12 12 14m0 3v.1"/></svg>How it works</button>
+</header>
+<dialog id="guide" aria-labelledby="guide-title">
+  <h2 id="guide-title">How it works</h2>
+  <ol>
+    <li>Create a room and copy the invite link.</li>
+    <li>Send it to friends. Anyone with the link can join the room.</li>
+    <li>Paste a YouTube link to start. Everyone can play, pause, seek or change the video. Volume is just for you.</li>
+  </ol>
+  <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+<main id="welcome" class="welcome">
+  <svg class="art" viewBox="0 0 900 270" aria-hidden="true">
+    <defs>
+      <linearGradient id="band" x2=".22" y2="1">
+        <stop stop-color="#f5edff"/><stop offset=".08" stop-color="#c7aaff"/><stop offset=".4" stop-color="#a27aff"/><stop offset=".82" stop-color="#6542c4"/><stop offset="1" stop-color="#291854"/>
+      </linearGradient>
+      <linearGradient id="shell" x2="1" y2=".32">
+        <stop stop-color="#6544c4"/><stop offset=".18" stop-color="#ae89ff"/><stop offset=".44" stop-color="#e0c7ff"/><stop offset=".63" stop-color="#a987ff"/><stop offset="1" stop-color="#4b2b9c"/>
+      </linearGradient>
+      <linearGradient id="pad" x2=".24" y2="1">
+        <stop stop-color="#9374da"/><stop offset=".12" stop-color="#46386e"/><stop offset=".35" stop-color="#271d43"/><stop offset=".72" stop-color="#150f29"/><stop offset=".92" stop-color="#3d2865"/><stop offset="1" stop-color="#170e35"/>
+      </linearGradient>
+      <linearGradient id="pulse">
+        <stop stop-color="#7951ff" stop-opacity="0"/><stop offset=".55" stop-color="#9165ff"/><stop offset=".87" stop-color="#de9bff"/><stop offset="1" stop-color="#c999ff" stop-opacity=".2"/>
+      </linearGradient>
+      <g id="beats" stroke="url(#pulse)" stroke-width="5.5">
+        <path d="M12 149v4 M22 145v12 M32 137v28 M42 144v14 M52 147v8 M62 140v22 M72 127v48 M82 138v26 M92 146v10 M102 133v36 M112 117v68 M122 129v44 M132 142v18 M142 146v10 M152 137v28 M162 125v52 M172 104v94 M182 120v62 M192 134v34 M202 144v14 M212 136v30 M222 112v78 M232 89v124 M242 108v86 M252 130v42 M262 139v24 M272 124v54 M282 106v90 M292 126v50 M302 139v24 M312 145v12 M322 139v24 M332 131v40 M342 142v18"/>
+      </g>
+      <g id="cup" transform="rotate(-20 380 194)">
+        <rect x="351" y="131" width="22" height="60" rx="9" fill="url(#shell)"/>
+        <rect x="338" y="153" width="63" height="88" rx="31" fill="url(#shell)" stroke="#c6a3ff"/>
+        <ellipse cx="355" cy="196" rx="14" ry="31" fill="url(#band)"/>
+        <ellipse cx="355" cy="196" rx="12" ry="29" fill="url(#shell)"/>
+        <rect x="370" y="141" width="31" height="108" rx="15" fill="url(#band)" stroke="#d7bbff"/>
+        <rect x="379" y="144" width="47" height="104" rx="22" fill="url(#pad)" stroke="#8464cc"/>
+        <ellipse cx="408" cy="196" rx="17" ry="45" fill="url(#pad)" stroke="#513777"/>
+        <ellipse cx="410" cy="196" rx="10" ry="32" fill="#0e0920" stroke="#372758" stroke-width="3"/>
+      </g>
+      <path id="star" d="M0 -11Q1 -1 9 0Q1 1 0 11Q-1 1 -9 0Q-1 -1 0 -11" fill="#e2c4ff"/>
+    </defs>
+    <use href="#beats"/><use href="#beats" transform="translate(900) scale(-1 1)"/>
+    <use href="#star" x="285" y="61"/><use href="#star" x="632" y="211"/>
+    <use href="#star" transform="translate(575 41) scale(.7)"/>
+    <use href="#star" transform="translate(320 226) scale(.6)"/>
+    <path d="M176 65h.1m72 159h.1m87-190h.1m298 50h.1m83 150h.1M760 92h.1" stroke="#9574ff" stroke-width="4"/>
+    <g transform="rotate(-12 450 140)">
+      <path d="M353 172C302 -18 598 -18 547 172" stroke="#4d328e" stroke-width="26"/>
+      <path d="M349 155C312 -23 588 -23 551 155" stroke="url(#band)" stroke-width="24"/>
+      <path d="M338 122C342 -9 558 -9 562 122" stroke="#eddcff" stroke-width="2"/>
+      <use href="#cup"/><use href="#cup" transform="translate(900) scale(-1 1)"/>
+    </g>
+  </svg>
+  <section id="home" hidden>
+    <h1>Listen <span>together.</span></h1>
+    <p>Watch and listen to YouTube in sync with friends.</p>
+    <div class="actions">
+      <button id="create" class="primary"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Create a room</button>
+      <div class="divider">or</div>
+      <form class="field" id="invite">
+        <svg><use href="#link"/></svg>
+        <input id="address" aria-label="Room link or code" placeholder="Paste room link or code" required>
+        <button>Join<svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      </form>
+    </div>
+  </section>
+  <section id="gate" hidden>
+    <h1>You're <span>invited.</span></h1>
+    <p>Join the room to watch and listen in sync.</p>
+    <div class="actions"><button id="join" class="primary"><svg><use href="#wave"/></svg>Join room</button></div>
+  </section>
+</main>
+<main id="room" hidden>
+  <div class="row">
+    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20v-2a7 5 0 0 1 14 0v2m0-16a4 4 0 0 1 0 8m2 2q4 1 4 6"/></svg>
+    <span class="grow" id="status" role="status">Connecting…</span>
+    <button id="copy"><svg><use href="#link"/></svg><span>Copy invite link</span></button>
+  </div>
+  <form id="form" class="row">
+    <div class="field grow"><svg><use href="#link"/></svg><input id="url" aria-label="YouTube link" placeholder="Paste a YouTube link…" required></div>
+    <button class="primary" id="load" disabled>Play for everyone</button>
+  </form>
+  <div id="deck">
+    <div id="stage">
+      <div id="player"></div>
+      <div id="empty"><svg><use href="#wave"/></svg>Waiting for a video</div>
+    </div>
+    <div class="row controls">
+      <button id="toggle" class="primary" disabled aria-label="Play"><svg><use href="#play"/></svg></button>
+      <input id="seek" class="grow" type="range" min="0" max="0" step="0.1" value="0" disabled aria-label="Seek">
+      <span id="time">0:00 / 0:00</span>
+      <label for="volume"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM17 8q3 4 0 8m3-11q5 7 0 14"/></svg></label>
+      <input id="volume" aria-label="Volume" type="range" value="80" max="100">
+      <button id="full" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    </div>
+  </div>
+  <div role="alert" id="notice"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let roomId = location.pathname.split('/')[2];
+
+$('help').onclick = () => $('guide').showModal();
+$('home').hidden = !!roomId;
+$('gate').hidden = !roomId;
+
+function enterRoom(id) {
+  if (!roomId) {
+    roomId = id;
+    history.pushState(null, '', '/room/' + id);
+    window.onpopstate = () => location.reload();
+  }
+  $('welcome').hidden = true;
+  $('room').hidden = false;
+  connect();
+  const script = document.createElement('script');
+  script.src = 'https://www.youtube.com/iframe_api';
+  script.onerror = () => { $('notice').textContent = 'Could not reach YouTube. Check your connection and reload.'; };
+  document.head.append(script);
+}
+
+$('join').onclick = () => enterRoom(roomId);
+$('create').onclick = () => {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  enterRoom([...bytes].map(byte => byte.toString(16).padStart(2, '0')).join(''));
+};
+$('address').oninput = () => $('address').setCustomValidity('');
+$('invite').onsubmit = (event) => {
+  event.preventDefault();
+  const address = $('address').value.trim();
+  const id = address.match(/^(?:.*\/room\/)?([\w-]{1,64})\/?(?:[?#].*)?$/)?.[1];
+  if (id) return enterRoom(id);
+  $('address').setCustomValidity('Enter a room link or code.');
+  $('address').reportValidity();
+};
+
+let ready = false;
+let player, ws, state = null, loaded = null, dragging = false, lastSeek = -Infinity;
+
+let misses = 0, cmdId = 0, acked = 0;
+
+// give the player time to buffer between corrections, or it never catches up
+function seekTo(t, wait) {
+  if (performance.now() - lastSeek < wait) return false;
+  lastSeek = performance.now();
+  player.seekTo(t, true);
+  return true;
+}
+
+// server clock = performance.now() + offset, taken from the ping with the shortest round trip
+let offset = null, bestRtt = Infinity, syncTimers = [];
+function syncClock() {
+  syncTimers.forEach(clearTimeout);
+  bestRtt = Infinity;
+  syncTimers = [0, 300, 600, 900, 1200].map(ms => setTimeout(() => send({ type: 'time', t0: performance.now() }), ms));
+  syncTimers.push(setTimeout(syncClock, 30000));
+}
+const serverNow = () => performance.now() + offset;
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('player', {
+    playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0 },
+    events: {
+      onReady: () => { player.setVolume($('volume').value); ready = true; if (state) apply(); setInterval(tick, 500); },
+      onError: () => { $('notice').textContent = "This video can't be played here (private, removed or embedding disabled). Try another link."; },
+    },
+  });
+}
+
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/' + roomId);
+  ws.onopen = () => { state = null; cmdId = acked = 0; syncClock(); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'time') {
+      const t1 = performance.now(), rtt = t1 - m.t0;
+      if (rtt < bestRtt) { bestRtt = rtt; offset = m.now - (m.t0 + t1) / 2; }
+      return;
+    }
+    $('status').textContent = m.people + (m.people === 1 ? ' listener' : ' listeners');
+    $('load').disabled = false;
+    acked = m.ack;
+    if (acked < cmdId) return; // older than something we just clicked
+    if (state?.rev !== m.rev) { lastSeek = -Infinity; misses = 0; }
+    // until the first ping returns, assume the message took no time to arrive
+    const at = offset === null ? performance.now() - (m.now - m.at) : m.at - offset;
+    state = { videoId: m.videoId, playing: m.playing, position: m.position, rev: m.rev, at };
+    $('empty').hidden = !!state.videoId;
+    if (ready) apply();
+  };
+  ws.onclose = () => { syncTimers.forEach(clearTimeout); $('load').disabled = true; $('status').textContent = 'Disconnected, reconnecting…'; setTimeout(connect, 2000); };
+}
+
+const target = () => state.position + (state.playing ? Math.max(0, performance.now() - state.at) / 1000 : 0);
+const send = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+
+// apply a click locally right away, then tell the server
+function command(type, change) {
+  if (ws?.readyState !== 1 || !state) return;
+  const m = { type, id: ++cmdId, ...change };
+  if (offset !== null) m.at = serverNow();
+  send(m);
+  state = { ...state, position: target(), ...change, at: performance.now() };
+  if (type === 'load') Object.assign(state, { playing: true, position: 0 });
+  lastSeek = -Infinity; misses = 0;
+  $('empty').hidden = !!state.videoId;
+  if (ready) { apply(); tick(); }
+}
+
+function apply() {
+  $('toggle').disabled = $('seek').disabled = !state.videoId;
+  $('toggle').ariaLabel = state.playing ? 'Pause' : 'Play';
+  $('toggle').querySelector('use').setAttribute('href', state.playing ? '#pause' : '#play');
+  if (!state.videoId) return;
+  if (loaded !== state.videoId) {
+    $('notice').textContent = '';
+    loaded = state.videoId;
+    lastSeek = performance.now();
+    const opts = { videoId: loaded, startSeconds: target() };
+    state.playing ? player.loadVideoById(opts) : player.cueVideoById(opts);
+    return;
+  }
+  const s = player.getPlayerState(), d = player.getDuration();
+  const t = d ? Math.min(target(), d) : target();
+  if (state.playing) {
+    if (s === YT.PlayerState.ENDED && d && t > d - 1) return;
+    const off = Math.abs(player.getCurrentTime() - t);
+    if (off <= 0.4) { if (s === YT.PlayerState.PLAYING) misses = 0; }
+    else if (s !== YT.PlayerState.BUFFERING) {
+      // retry quickly while playing, but back off if seeking isn't closing the gap
+      const wait = s === YT.PlayerState.PLAYING ? Math.min(2000 * 2 ** Math.max(0, misses - 1), 15000) : 5000;
+      if (seekTo(t, wait)) misses++;
+    }
+    if (s !== YT.PlayerState.PLAYING && s !== YT.PlayerState.BUFFERING) player.playVideo();
+  } else {
+    if (s === YT.PlayerState.PLAYING || s === YT.PlayerState.BUFFERING) player.pauseVideo();
+    if (s !== YT.PlayerState.CUED && Math.abs(player.getCurrentTime() - t) > 0.5) seekTo(t, 5000);
+  }
+}
+
+const fmt = (x) => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+function tick() {
+  if (!state?.videoId) return;
+  apply();
+  const d = player.getDuration() || 0, t = Math.min(target(), d);
+  $('seek').max = d;
+  if (!dragging) $('seek').value = t;
+  $('time').textContent = fmt(dragging ? +$('seek').value : t) + ' / ' + fmt(d);
+}
+
+function parseId(text) {
+  text = text.trim();
+  if (/^[\w-]{11}$/.test(text)) return text;
+  try {
+    const u = new URL(/^https?:/.test(text) ? text : 'https://' + text);
+    const host = u.hostname.replace(/^(www|m|music)\./, '');
+    let id = null;
+    if (host === 'youtu.be') id = u.pathname.split('/')[1];
+    else if (host === 'youtube.com') id = u.searchParams.get('v') || u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1];
+    return /^[\w-]{11}$/.test(id) ? id : null;
+  } catch { return null; }
+}
+
+$('form').onsubmit = (e) => {
+  e.preventDefault();
+  const videoId = parseId($('url').value);
+  if (!videoId) return alert("That doesn't look like a YouTube link.");
+  command('load', { videoId });
+  $('url').value = '';
+};
+$('toggle').onclick = () => command(state.playing ? 'pause' : 'play', { playing: !state.playing, position: target() });
+$('seek').oninput = () => (dragging = true);
+$('seek').onchange = () => { dragging = false; command('seek', { position: +$('seek').value }); };
+$('volume').oninput = () => ready && player.setVolume($('volume').value);
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('deck').requestFullscreen?.();
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(location.href); $('copy').lastElementChild.textContent = 'Copied!'; }
+  catch { prompt('Copy this link:', location.href); }
+  setTimeout(() => ($('copy').lastElementChild.textContent = 'Copy invite link'), 1500);
+};
+</script>
+</html>
