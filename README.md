@@ -114,12 +114,32 @@ YouTube's own controls are disabled and the page uses its own buttons. This way 
 
 ```
 watch-room/
-├── server.js           # HTTP server, WebSocket server, room state
-├── public/
-│   └── index.html      # UI, YouTube player, sync logic
+├── server.js               # Web server + WebSocket setup. Start reading here
+├── server/
+│   └── rooms.js            # Room state: who is in it, what it's playing
+├── public/                 # Everything that runs in the browser
+│   ├── index.html          # Page markup
+│   ├── css/
+│   │   └── style.css       # All styling
+│   └── js/
+│       ├── main.js         # Home screen: create or join a room
+│       ├── room.js         # Room screen: connects buttons, server and player
+│       ├── connection.js   # WebSocket, with automatic reconnect
+│       ├── clock.js        # Estimates the server's clock
+│       ├── player.js       # YouTube player and drift correction
+│       └── youtube-link.js # Gets the video ID out of a YouTube link
 ├── package.json
 └── README.md
 ```
+
+To follow what happens when someone presses **Pause**, read in this order:
+
+1. `public/js/room.js` → `command()` pauses locally and sends the command
+2. `server/rooms.js` → `applyCommand()` updates the room and broadcasts it
+3. `public/js/room.js` → `onServerState()` receives it in everyone else's browser
+4. `public/js/player.js` → `syncPlayer()` pauses their YouTube player
+
+If you add a new file under `public/`, also add it to `FILES` in `server.js`.
 
 The only dependency is [`ws`](https://www.npmjs.com/package/ws). There is no framework and no build step.
 
