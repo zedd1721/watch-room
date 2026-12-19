@@ -15,7 +15,7 @@ button:disabled { opacity: .45; cursor: default; }
 #help { font-size: 14px; color: #cecadc; background: none; padding: 0; font-weight: 500; }
 #help svg { width: 18px; }
 .primary { background: linear-gradient(105deg, #b69aff, #9977ff); color: #150d28; box-shadow: inset 0 1px #ffffff45, 0 6px 30px #8654ff24; font-weight: 700; }
-.welcome { min-height: calc(100svh - 80px); text-align: center; display: grid; align-content: center; justify-items: center; padding: 30px 0 8vh; }
+.welcome { min-height: calc(100svh - 80px); text-align: center; display: grid; align-content: center; justify-items: center; padding: 30px 0 max(8vh, 64px); }
 .art { width: min(100%, 900px); height: auto; max-height: 31vh; margin-bottom: 20px; stroke: none; }
 h1 { margin: 0; font-size: clamp(36px, 6vw, 68px); line-height: 1.12; letter-spacing: -.064em; }
 h1 span { color: var(--accent); }
@@ -23,6 +23,7 @@ p { color: #b5b1c7; line-height: 1.6; margin: 15px auto 34px; font-size: 18px; m
 .actions { width: min(430px, 90vw); margin: auto; }
 .actions .primary { width: 100%; height: 58px; font-size: 17px; }
 .actions .primary svg { width: 23px; height: 23px; }
+#new-room .field { margin-bottom: 12px; }
 .divider { margin: 20px 0; color: #9993ac; font-size: 14px; gap: 16px; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .field { background: #181622; border: 1px solid #393549; padding: 6px 6px 6px 17px; border-radius: 14px; color: #aaa4be; }
@@ -39,6 +40,7 @@ li::marker { color: var(--accent); }
 dialog button { width: 100%; }
 #room { max-width: 980px; margin: auto; padding: 32px 5vw; box-sizing: content-box; }
 .grow { flex: 1; min-width: 0; }
+#room-name { margin-bottom: 14px; overflow-wrap: anywhere; }
 #status { color: #cec9de; font-size: 15px; }
 #form { margin: 22px 0; }
 #stage { position: relative; aspect-ratio: 16/9; background: #07060b; overflow: hidden; }
@@ -70,6 +72,15 @@ input[type=range] { accent-color: var(--accent); cursor: pointer; margin: 0; }
   #volume { width: 15vw; }
   .controls button { width: 34px; }
 }
+
+#active { width: min(640px, 90vw); margin: 44px auto 0; text-align: left; }
+#active h2 { font-size: 18px; margin-bottom: 14px; }
+#rooms { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+#rooms li { margin: 0; padding: 0; }
+#rooms button { width: 100%; justify-content: flex-start; gap: 12px; padding: 8px; text-align: left; background: #181622; border: 1px solid var(--line); }
+#rooms img, #rooms .thumb { width: 96px; aspect-ratio: 16/9; flex: none; object-fit: cover; border-radius: 8px; background: #251c40; }
+#rooms button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+#rooms small { display: block; color: #9993ac; font-weight: 500; }
 
 .welcome { position: relative; }
 .credit { position: absolute; bottom: 18px; left: 0; right: 0; display: flex; justify-content: center; gap: 5px; font-size: 13px; color: #9993ac; }

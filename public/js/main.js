@@ -1,6 +1,7 @@
 // Entry point for the page: the home screen (create or join a room).
 // Once the user is in a room, room.js takes over.
 import { startRoom } from './room.js';
+import { showActiveRooms } from './room-list.js';
 
 const $ = (id) => document.getElementById(id);
 const roomIdFromUrl = location.pathname.split('/')[2];
@@ -9,14 +10,17 @@ $('help').onclick = () => $('guide').showModal();
 $('home').hidden = !!roomIdFromUrl;
 $('gate').hidden = !roomIdFromUrl; // opened an invite link
 
-function enterRoom(id) {
+let stopRoomList;
+
+function enterRoom(id, name) {
+  stopRoomList?.();
   if (!roomIdFromUrl) {
     history.pushState(null, '', '/room/' + id);
     window.onpopstate = () => location.reload();
   }
   $('welcome').hidden = true;
   $('room').hidden = false;
-  startRoom(id);
+  startRoom(id, name);
 }
 
 function randomRoomId() {
@@ -29,9 +33,14 @@ function parseRoomId(text) {
   return text.trim().match(/^(?:.*\/room\/)?([\w-]{1,64})\/?(?:[?#].*)?$/)?.[1];
 }
 
+if (!roomIdFromUrl) stopRoomList = showActiveRooms(enterRoom);
+
 // Joining takes a click even with an invite link, because browsers block sound until one.
 $('join').onclick = () => enterRoom(roomIdFromUrl);
-$('create').onclick = () => enterRoom(randomRoomId());
+$('new-room').onsubmit = (event) => {
+  event.preventDefault();
+  enterRoom(randomRoomId(), $('name').value.trim());
+};
 
 $('address').oninput = () => $('address').setCustomValidity('');
 $('invite').onsubmit = (event) => {

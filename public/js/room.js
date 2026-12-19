@@ -23,6 +23,9 @@ function currentPosition() {
 function onServerState(message) {
   $('status').textContent = message.people + (message.people === 1 ? ' listener' : ' listeners');
   $('load').disabled = false;
+  $('room-name').textContent = message.name;
+  $('room-name').hidden = !message.name;
+  document.title = message.name ? message.name + ' · Watch Room' : 'Watch Room';
 
   // The server hasn't seen our latest click yet. Applying this would undo it.
   if (message.ack < lastCommandId) return;
@@ -109,9 +112,9 @@ function setUpControls() {
   };
 }
 
-export function startRoom(roomId) {
+export function startRoom(roomId, name) {
   setUpControls();
-  connect(roomId, {
+  connect(roomId, name, {
     onOpen: () => {
       state = null;
       lastCommandId = 0;

@@ -9,9 +9,12 @@ export function send(message) {
   if (isConnected()) socket.send(JSON.stringify(message));
 }
 
-export function connect(roomId, { onOpen, onState, onClose }) {
+export function connect(roomId, name, { onOpen, onState, onClose }) {
   const protocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
-  socket = new WebSocket(`${protocol}${location.host}/ws/${roomId}`);
+  // Only the room's creator has a name to send. Sending it again on reconnect
+  // restores it if the server has restarted.
+  const query = name ? '?name=' + encodeURIComponent(name) : '';
+  socket = new WebSocket(`${protocol}${location.host}/ws/${roomId}${query}`);
 
   socket.onopen = () => {
     onOpen();
@@ -25,6 +28,6 @@ export function connect(roomId, { onOpen, onState, onClose }) {
   socket.onclose = () => {
     stopClockSync();
     onClose();
-    setTimeout(() => connect(roomId, { onOpen, onState, onClose }), 2000);
+    setTimeout(() => connect(roomId, name, { onOpen, onState, onClose }), 2000);
   };
 }

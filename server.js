@@ -3,7 +3,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { WebSocketServer } from 'ws';
-import { joinRoom } from './server/rooms.js';
+import { joinRoom, listActiveRooms } from './server/rooms.js';
 
 const PORT = process.env.PORT || 3000;
 
@@ -12,6 +12,7 @@ const FILES = {
   '/': ['index.html', 'text/html'],
   '/css/style.css': ['css/style.css', 'text/css'],
   '/js/main.js': ['js/main.js', 'text/javascript'],
+  '/js/room-list.js': ['js/room-list.js', 'text/javascript'],
   '/js/room.js': ['js/room.js', 'text/javascript'],
   '/js/connection.js': ['js/connection.js', 'text/javascript'],
   '/js/clock.js': ['js/clock.js', 'text/javascript'],
@@ -20,6 +21,11 @@ const FILES = {
 };
 
 const server = http.createServer(async (req, res) => {
+  if (req.url === '/api/rooms') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return res.end(JSON.stringify(listActiveRooms()));
+  }
+
   // Every room URL shows the same page. The page reads the room ID from the URL.
   const path = /^\/room\/[\w-]{1,64}$/.test(req.url) ? '/' : req.url;
   if (!Object.hasOwn(FILES, path)) return res.writeHead(404).end('Not found');
@@ -32,13 +38,15 @@ const server = http.createServer(async (req, res) => {
 const wss = new WebSocketServer({ server, maxPayload: 1024 });
 
 wss.on('connection', (socket, req) => {
-  const roomId = req.url.match(/^\/ws\/([\w-]{1,64})$/)?.[1];
+  // /ws/<roomId>, plus ?name=... from the person creating the room.
+  const [path, query] = req.url.split('?');
+  const roomId = path.match(/^\/ws\/([\w-]{1,64})$/)?.[1];
   if (!roomId) return socket.close();
 
   socket.isAlive = true;
   socket.on('pong', () => (socket.isAlive = true));
   socket.on('error', () => {});
-  joinRoom(roomId, socket);
+  joinRoom(roomId, socket, new URLSearchParams(query).get('name') ?? '');
 });
 
 // A closed laptop or lost wifi doesn't always close the socket, so ping

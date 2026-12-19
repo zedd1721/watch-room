@@ -2,11 +2,13 @@
 
 Listen to music and watch YouTube videos together, in sync.
 
-Create a room, send the link to your friends and paste a YouTube link. It plays for everyone at the same time, and anyone in the room can play, pause or seek.
+Create a room (or pick an active one), send the link to your friends and paste a YouTube link. It plays for everyone at the same time, and anyone in the room can play, pause or seek.
 
 ## Features
 
-- Private-by-link rooms, no login or signup
+- No login or signup
+- Name your room when you create it
+- Active rooms are listed on the home page, so anyone can join them
 - Synced play, pause and seek
 - Everyone in the room can control playback
 - People who join late start at the current point in the video
@@ -33,7 +35,7 @@ PORT=4000 npm start
 
 ## How to use it
 
-1. Click **Create a room**. You get a URL like `/room/3f9a1c7e2b4d8a06`.
+1. Type a room name if you like, then click **Create a room**. You get a URL like `/room/3f9a1c7e2b4d8a06`.
 2. Click **Join room**. This click is needed because browsers block sound until you interact with the page.
 3. Click **Copy invite link** and send it to your friends.
 4. Paste a YouTube link and click **Play for everyone**.
@@ -64,7 +66,7 @@ The video itself never passes through this server. Each person's browser streams
 
 ### Room state
 
-For each room the server stores four values:
+For each room the server stores its name and four playback values:
 
 | Field      | Meaning                                    |
 | ---------- | ------------------------------------------ |
@@ -80,9 +82,17 @@ current position = position + (now - at)   if playing
 current position = position                if paused
 ```
 
+### Active rooms
+
+The home page fetches `GET /api/rooms` every 5 seconds. It returns up to 30 rooms that have at least one person in them, busiest first:
+
+```json
+[{ "id": "3f9a1c7e2b4d8a06", "name": "Friday night", "people": 2, "videoId": "aqz-KE-bpKQ", "playing": true }]
+```
+
 ### Messages
 
-Browsers connect over a WebSocket at `/ws/<roomId>` and send JSON:
+Browsers connect over a WebSocket at `/ws/<roomId>` (the creator adds `?name=...`, used only when the room is created, up to 40 characters) and send JSON:
 
 | Message                                              | Effect                             |
 | ---------------------------------------------------- | ---------------------------------- |
@@ -97,7 +107,7 @@ Playback commands also carry `id` (a per-client counter) and `at` (when the user
 After every change, and whenever someone joins or leaves, the server sends the room state to everyone in that room:
 
 ```json
-{ "videoId": "aqz-KE-bpKQ", "playing": true, "position": 42.3, "at": 1797500000000, "now": 1797500000050, "rev": 7, "people": 3, "ack": 2 }
+{ "name": "Friday night", "videoId": "aqz-KE-bpKQ", "playing": true, "position": 42.3, "at": 1797500000000, "now": 1797500000050, "rev": 7, "people": 3, "ack": 2 }
 ```
 
 `rev` increases with every playback change, and `ack` is the last command `id` the server received from that client.
@@ -123,6 +133,7 @@ watch-room/
 │   │   └── style.css       # All styling
 │   └── js/
 │       ├── main.js         # Home screen: create or join a room
+│       ├── room-list.js    # The list of active rooms on the home screen
 │       ├── room.js         # Room screen: connects buttons, server and player
 │       ├── connection.js   # WebSocket, with automatic reconnect
 │       ├── clock.js        # Estimates the server's clock
@@ -160,8 +171,8 @@ Run a **single instance**. Rooms are stored in memory, so with several instances
 
 - Videos with embedding disabled by the uploader won't play. This is common with official music videos.
 - Rooms are lost when the server restarts.
-- An empty room is deleted after 10 minutes.
-- There are no passwords. Anyone with a room link can join and control playback.
+- A room that stays empty for 5 minutes is closed.
+- There are no private rooms or passwords. Every active room is listed publicly, and anyone can join and control playback.
 - There is no rate limiting or cap on the number of rooms.
 - Each player can be up to about 0.4s off before a correction happens, and more while it is buffering.
 

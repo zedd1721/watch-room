@@ -17,8 +17,8 @@
 <dialog id="guide" aria-labelledby="guide-title">
   <h2 id="guide-title">How it works</h2>
   <ol>
-    <li>Create a room and copy the invite link.</li>
-    <li>Send it to friends. Anyone with the link can join the room.</li>
+    <li>Create a room, give it a name if you like, and copy the invite link.</li>
+    <li>Send it to friends. Active rooms are also listed on the home page, so anyone can join.</li>
     <li>Paste a YouTube link to start. Everyone can play, pause, seek or change the video. Volume is just for you.</li>
   </ol>
   <form method="dialog"><button class="primary">Got it</button></form>
@@ -69,13 +69,20 @@
     <h1>Listen <span>together.</span></h1>
     <p>Watch and listen to YouTube in sync with friends.</p>
     <div class="actions">
-      <button id="create" class="primary"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Create a room</button>
+      <form id="new-room">
+        <div class="field"><input id="name" aria-label="Room name" placeholder="Name your room (optional)" maxlength="40" autocomplete="off"></div>
+        <button id="create" class="primary"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Create a room</button>
+      </form>
       <div class="divider">or</div>
       <form class="field" id="invite">
         <svg><use href="#link"/></svg>
         <input id="address" aria-label="Room link or code" placeholder="Paste room link or code" required>
         <button>Join<svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       </form>
+    </div>
+    <div id="active" hidden>
+      <h2>Active rooms</h2>
+      <ul id="rooms"></ul>
     </div>
   </section>
   <section id="gate" hidden>
@@ -86,6 +93,7 @@
   <footer class="credit">Developed by <a href="https://github.com/zedd1721" target="_blank" rel="noopener">Zain (Zedd)</a></footer>
 </main>
 <main id="room" hidden>
+  <h2 id="room-name" hidden></h2>
   <div class="row">
     <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20v-2a7 5 0 0 1 14 0v2m0-16a4 4 0 0 1 0 8m2 2q4 1 4 6"/></svg>
     <span class="grow" id="status" role="status">Connecting…</span>

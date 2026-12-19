@@ -4,14 +4,22 @@
 // `position` seconds at time `at`", and the current position is calculated
 // from that whenever it's needed.
 
-const EMPTY_ROOM_LIFETIME = 10 * 60_000; // ms. Long enough to survive a refresh.
+const EMPTY_ROOM_LIFETIME = 5 * 60_000; // ms. Long enough to survive a refresh.
 const MAX_CLICK_AGE = 2000; // ms. How far back we trust a client's click time.
+const MAX_LISTED_ROOMS = 30;
+const MAX_NAME_LENGTH = 40; // characters
 
 const rooms = new Map(); // roomId -> room
 
-function getOrCreateRoom(id) {
+function cleanName(name) {
+  return [...name.replace(/\s+/g, ' ').trim()].slice(0, MAX_NAME_LENGTH).join('').trim();
+}
+
+// The name only counts when the room is created, so people joining can't change it.
+function getOrCreateRoom(id, name) {
   if (!rooms.has(id)) {
     rooms.set(id, {
+      name: cleanName(name),
       clients: new Set(),
       videoId: null,
       playing: false,
@@ -33,6 +41,7 @@ function broadcast(room) {
   for (const socket of room.clients) {
     if (socket.readyState !== 1) continue; // 1 = open
     socket.send(JSON.stringify({
+      name: room.name,
       videoId: room.videoId,
       playing: room.playing,
       position: room.position,
@@ -90,8 +99,17 @@ function handleMessage(room, socket, raw) {
   if (applyCommand(room, message)) broadcast(room);
 }
 
-export function joinRoom(id, socket) {
-  const room = getOrCreateRoom(id);
+/** The rooms someone is in right now, busiest first, for the home page. */
+export function listActiveRooms() {
+  return [...rooms]
+    .filter(([, room]) => room.clients.size > 0)
+    .map(([id, { name, clients, videoId, playing }]) => ({ id, name, people: clients.size, videoId, playing }))
+    .sort((a, b) => b.people - a.people)
+    .slice(0, MAX_LISTED_ROOMS);
+}
+
+export function joinRoom(id, socket, name = '') {
+  const room = getOrCreateRoom(id, name);
   clearTimeout(room.expiry);
   room.clients.add(socket);
   socket.ack = 0;
